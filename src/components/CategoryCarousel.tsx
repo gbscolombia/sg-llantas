@@ -19,46 +19,42 @@ const SLIDES: Slide[] = [
     key: "carro",
     title: "Llantas para Carro",
     subtitle: "Gama media y alta · todas las medidas",
-    image: "/images/cat-carro.png",
+    image: "/images/cat-carro.jpg",
     waText: "Hola SG Llantas, quiero cotizar llantas para mi carro",
   },
   {
     key: "camioneta",
     title: "Camioneta y SUV",
     subtitle: "All-terrain y carretera · máximo agarre",
-    image: "/images/cat-camioneta.png",
+    image: "/images/cat-camioneta.jpg",
     waText: "Hola SG Llantas, quiero cotizar llantas para mi camioneta",
   },
   {
     key: "deportivo",
     title: "Alto Desempeño",
     subtitle: "Perfil bajo · rines de lujo",
-    image: "/images/cat-deportivo.png",
+    image: "/images/cat-deportivo.jpg",
     waText: "Hola SG Llantas, quiero cotizar llantas deportivas",
   },
   {
     key: "moto",
     title: "Llantas para Moto",
     subtitle: "Urbanas y deportivas · todas las cilindradas",
-    image: "/images/cat-moto.png",
+    image: "/images/cat-moto.jpg",
     waText: "Hola SG Llantas, quiero cotizar llantas para mi moto",
   },
   {
     key: "agricola",
     title: "Camión y Agrícola",
     subtitle: "Carga pesada y campo · resistencia total",
-    image: "/images/cat-agricola.png",
+    image: "/images/cat-agricola.jpg",
     waText: "Hola SG Llantas, quiero cotizar llantas de camión o agrícolas",
   },
   {
     key: "baterias",
     title: "Baterías Multimarca",
     subtitle: "Arranque garantizado · todas las referencias",
-    // HIGGSFIELD: generar imagen — "Close-up of a premium car battery on a
-    // dark workshop bench, chrome and red accent lighting, photorealistic
-    // automotive commercial photography, red and black color grading,
-    // no text, no logos, no people, 16:9"
-    higgsfieldPrompt: "Batería premium en banco de taller, luz roja/cromo",
+    image: "/images/prod-bateria.jpg",
     waText: "Hola SG Llantas, quiero cotizar una batería",
   },
 ];
@@ -68,14 +64,19 @@ function waLink(text: string) {
 }
 
 export default function CategoryCarousel() {
+  const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
 
+  // Desplaza solo el track horizontal (nunca la página) hasta centrar el slide
   const scrollTo = useCallback((index: number) => {
     const track = trackRef.current;
     if (!track) return;
     const slide = track.children[index] as HTMLElement | undefined;
-    slide?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    if (!slide) return;
+    const targetLeft =
+      slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2;
+    track.scrollTo({ left: targetLeft, behavior: "smooth" });
   }, []);
 
   // Sincroniza el índice activo con la posición de scroll
@@ -101,11 +102,28 @@ export default function CategoryCarousel() {
     return () => track.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Auto-avance cada 5s (se detiene si el usuario interactúa)
+  // Auto-avance cada 5s — se detiene si el usuario interactúa o si la
+  // sección ya no está en pantalla (evita que el auto-scroll horizontal
+  // "jale" la página de vuelta cuando el usuario ya bajó más abajo)
   const pausedRef = useRef(false);
+  const inViewRef = useRef(true);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inViewRef.current = entry.isIntersecting;
+      },
+      { threshold: 0.2 }
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     const id = setInterval(() => {
-      if (pausedRef.current) return;
+      if (pausedRef.current || !inViewRef.current) return;
       const next = (active + 1) % SLIDES.length;
       scrollTo(next);
     }, 5000);
@@ -113,7 +131,11 @@ export default function CategoryCarousel() {
   }, [active, scrollTo]);
 
   return (
-    <section id="categorias" className="bg-dark-gradient py-20 sm:py-28">
+    <section
+      id="categorias"
+      ref={sectionRef}
+      className="bg-dark-gradient py-20 sm:py-28"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-12 text-center">
           <span className="font-heading text-sm font-semibold uppercase tracking-[0.3em] text-sg-red">
